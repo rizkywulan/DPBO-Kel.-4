@@ -1,0 +1,18 @@
+# Executable (Linux & Windows)
+a.out
+*.exe
+
+# Object files
+*.o
+*.obj
+
+# Debug / cache files
+*.log
+
+# Editor backup files
+*~
+*.swp
+
+# System files (Mac / Windows)
+.DS_Store
+Thumbs.db
