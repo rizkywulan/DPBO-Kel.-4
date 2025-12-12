@@ -6,25 +6,29 @@
 
 // ===== KONFIGURASI GLOBAL GAME =====
 namespace Config {
-    // Ukuran window aplikasi game
+    // Ukuran window aplikasi game (tetap sama)
     const unsigned int WINDOW_WIDTH = 1280;
     const unsigned int WINDOW_HEIGHT = 720;
     
-    // Radius bola billiard (dalam pixel)
-    const float BALL_RADIUS = 20.f;
-    // Radius lubang di meja (untuk deteksi bola masuk)
-    const float POCKET_RADIUS = 25.f;
+    // Scale factor untuk semua game entities (buat game lebih kecil di layar)
+    // 0.7 berarti semua ukuran menjadi 70% dari original
+    const float GAME_SCALE = 0.7f;
+    
+    // Radius bola billiard (dalam pixel, akan di-scale)
+    const float BALL_RADIUS = 20.f * GAME_SCALE;
+    // Radius lubang di meja (untuk deteksi bola masuk, akan di-scale)
+    const float POCKET_RADIUS = 25.f * GAME_SCALE;
     // Friction coefficient - bola melambat dengan faktor ini setiap frame (0.985 = 1.5% lambat per frame)
     const float FRICTION = 0.985f;
 
-    // Posisi dan ukuran meja billiard (atur berdasarkan ukuran window)
-    const float TABLE_X = 50.f;         // Jarak dari kiri
-    const float TABLE_Y = 50.f;         // Jarak dari atas
-    const float TABLE_WIDTH = 1180.f;   // Lebar meja
-    const float TABLE_HEIGHT = 620.f;   // Tinggi meja
+    // Posisi dan ukuran meja billiard (centered di window)
+    const float TABLE_WIDTH = 1180.f * GAME_SCALE;                  // Lebar meja (scaled)
+    const float TABLE_HEIGHT = 620.f * GAME_SCALE;                  // Tinggi meja (scaled)
+    const float TABLE_X = (WINDOW_WIDTH - TABLE_WIDTH) / 2.f;       // Center horizontally
+    const float TABLE_Y = (WINDOW_HEIGHT - TABLE_HEIGHT) / 2.f;     // Center vertically
 
     // Power bar configuration - kecepatan pengisian power bar saat menembak
-    const float MAX_POWER = 30.f;       // Power maksimal
+    const float MAX_POWER = 30.f;       // Power maksimal (tidak di-scale karena relative)
     const float CHARGE_SPEED = 0.5f;    // Kecepatan pengisian power per frame
 }
 

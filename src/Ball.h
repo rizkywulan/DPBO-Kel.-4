@@ -21,6 +21,8 @@ public:
     bool isWhite;            // True if this is the cue ball (white ball)
     bool isBlack;            // True if this is the black 8-ball
     bool isStriped;          // True if this ball has stripes (vs solid color)
+    bool isPocketed;         // True if ball has been pocketed (prevent double scoring)
+    bool isActive;           // True if ball should be rendered and collide (false=pocketed)
 
     // ===== CONSTRUCTORS & DESTRUCTORS =====
     // Constructor: Creates ball at position (x,y) with texture from filename
@@ -33,7 +35,8 @@ public:
     // Move constructor: Transfers ownership of resources without copying
     Ball(Ball&& other) noexcept : texture(std::move(other.texture)), sprite(other.sprite), 
                                    velocity(other.velocity), isWhite(other.isWhite), 
-                                   isBlack(other.isBlack), isStriped(other.isStriped) {
+                                   isBlack(other.isBlack), isStriped(other.isStriped),
+                                   isPocketed(other.isPocketed), isActive(other.isActive) {
         other.sprite = nullptr;  // Prevent double deletion
     }
     
@@ -47,6 +50,8 @@ public:
             isWhite = other.isWhite;
             isBlack = other.isBlack;
             isStriped = other.isStriped;
+            isPocketed = other.isPocketed;
+            isActive = other.isActive;
             other.sprite = nullptr;  // Prevent double deletion
         }
         return *this;
@@ -63,6 +68,7 @@ public:
     // Render: Draw sprite to window
     void render(sf::RenderWindow& window);
     
+    // ===== UTILITY METHODS =====
     // IsMoving: Check if ball is still in motion (velocity magnitude > threshold)
     // Returns true if ball velocity is significant enough to continue moving
     bool isMoving() const;

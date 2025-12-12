@@ -19,6 +19,8 @@ Ball::Ball(float x, float y, const std::string& filename, bool white, bool black
         std::cerr << "ERROR: Failed to load texture: " << fullPath << std::endl;
     } else {
         std::cout << "Loaded texture: " << filename << std::endl;
+        // Aktifkan smooth filtering untuk mencegah pixelation saat scaling
+        texture.setSmooth(true);
     }
     
     // Allocate sprite with loaded texture
@@ -41,7 +43,11 @@ Ball::Ball(float x, float y, const std::string& filename, bool white, bool black
     // Set ball type flags
     isWhite = white;
     isBlack = black;
-    isStriped = striped; 
+    isStriped = striped;
+    
+    // Initialize pocketing flags
+    isPocketed = false;  // Ball not yet pocketed
+    isActive = true;     // Ball is active and should be rendered/collided
 }
 
 // ===== DESTRUCTOR =====
@@ -66,15 +72,19 @@ void Ball::update() {
     }
 }
 
-// ===== RENDER METHOD =====
+// ===== RENDER METHOD (OVERRIDE) =====
 // Draws sprite to window
+// Override dari base class GameObject::render()
 void Ball::render(sf::RenderWindow& window) {
-    if (sprite) window.draw(*sprite);
+    if (sprite && isActive) {  // Only render if ball is active (not pocketed)
+        window.draw(*sprite);
+    }
 }
 
 // ===== ISMOVING METHOD =====
 // Checks if ball is still moving by examining velocity magnitude
-// Returns true if velocity squared > 0.5 (velocity magnitude > ~0.71)
+// Returns true if velocity squared > 0.01 (velocity magnitude > ~0.1)
+// Threshold sangat ketat: bola harus benar-benar berhenti sebelum bisa tembak lagi
 bool Ball::isMoving() const { 
-    return (velocity.x * velocity.x + velocity.y * velocity.y) > 0.5f;
+    return (velocity.x * velocity.x + velocity.y * velocity.y) > 0.01f;
 }

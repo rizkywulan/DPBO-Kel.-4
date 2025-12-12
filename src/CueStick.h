@@ -30,10 +30,10 @@ public:
     // Initializes cue stick with default properties and power bar styling
     CueStick();
     
-    // ===== UPDATE & RENDER =====
+    // ===== PUBLIC METHODS =====
     // Update: Repositions cue stick based on mouse position relative to white ball
     // Updates power charging and visual feedback (power bar color gradient)
-    void update(const sf::RenderWindow& window, sf::Vector2f whiteBallPos);
+    void update(const sf::RenderWindow& window, sf::Vector2f whiteBallPos = {0, 0});
     
     // Render: Draws cue stick body and power bar to window
     void render(sf::RenderWindow& window);

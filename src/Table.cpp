@@ -3,6 +3,7 @@
 
 #include "Table.h"
 #include <cmath>
+#include <algorithm>
 
 // ===== CONSTRUCTOR =====
 // Initializes table body with green surface, brown outline, and 6 pockets
@@ -11,8 +12,7 @@ Table::Table() {
     body.setSize({Config::TABLE_WIDTH, Config::TABLE_HEIGHT});
     body.setPosition({Config::TABLE_X, Config::TABLE_Y});
     body.setFillColor(sf::Color(34, 139, 34));      // Dark green table color
-    body.setOutlineThickness(10.f);
-    body.setOutlineColor(sf::Color(139, 69, 19));   // Brown outline/cushion color
+    body.setOutlineThickness(0.f);  // No outline, kita buat wood border manual
 
     // Define 6 pocket positions: 4 corners + 2 midpoints on long sides
     pockets = {
@@ -27,15 +27,155 @@ Table::Table() {
     // Configure pocket rendering: black circles at each pocket position
     pocketShape.setRadius(Config::POCKET_RADIUS);
     pocketShape.setFillColor(sf::Color::Black);
-    pocketShape.setOrigin({Config::POCKET_RADIUS, Config::POCKET_RADIUS});  // Center origin for proper positioning
+    pocketShape.setOrigin({Config::POCKET_RADIUS, Config::POCKET_RADIUS});  // Center origin
+
+    // ===== SETUP WOOD BORDERS (KAYU) =====
+    // Border thickness untuk kayu
+    float woodThickness = 25.f * Config::GAME_SCALE;
+    sf::Color woodColor(139, 69, 19);  // Brown wood color
+    
+    // Top border
+    sf::RectangleShape topWood({Config::TABLE_WIDTH, woodThickness});
+    topWood.setPosition({Config::TABLE_X, Config::TABLE_Y - woodThickness});
+    topWood.setFillColor(woodColor);
+    woodBorders.push_back(topWood);
+    
+    // Bottom border
+    sf::RectangleShape bottomWood({Config::TABLE_WIDTH, woodThickness});
+    bottomWood.setPosition({Config::TABLE_X, Config::TABLE_Y + Config::TABLE_HEIGHT});
+    bottomWood.setFillColor(woodColor);
+    woodBorders.push_back(bottomWood);
+    
+    // Left border
+    sf::RectangleShape leftWood({woodThickness, Config::TABLE_HEIGHT});
+    leftWood.setPosition({Config::TABLE_X - woodThickness, Config::TABLE_Y});
+    leftWood.setFillColor(woodColor);
+    woodBorders.push_back(leftWood);
+    
+    // Right border
+    sf::RectangleShape rightWood({woodThickness, Config::TABLE_HEIGHT});
+    rightWood.setPosition({Config::TABLE_X + Config::TABLE_WIDTH, Config::TABLE_Y});
+    rightWood.setFillColor(woodColor);
+    woodBorders.push_back(rightWood);
+
+    // ===== SETUP CORNER ROUNDED (RADIUS DI CORNER POCKET) =====
+    // Setiap corner pocket memiliki radius/curve
+    float cornerRadius = 8.f * Config::GAME_SCALE;
+    sf::Color cornerColor(50, 25, 10);  // Dark brown
+    
+    // 4 corner circles (di belakang/ujung tiap pocket corner)
+    std::vector<sf::Vector2f> cornerPositions = {
+        {Config::TABLE_X, Config::TABLE_Y},
+        {Config::TABLE_X + Config::TABLE_WIDTH, Config::TABLE_Y},
+        {Config::TABLE_X, Config::TABLE_Y + Config::TABLE_HEIGHT},
+        {Config::TABLE_X + Config::TABLE_WIDTH, Config::TABLE_Y + Config::TABLE_HEIGHT}
+    };
+    
+    for (const auto& cornerPos : cornerPositions) {
+        sf::CircleShape corner(cornerRadius);
+        corner.setFillColor(cornerColor);
+        corner.setOrigin({cornerRadius, cornerRadius});
+        corner.setPosition(cornerPos);
+        cornerRounds.push_back(corner);
+    }
+
+    // ===== SETUP CUSHIONS (TRAPESIUM) =====
+    // Cushion antara pocket holes - DI DALAM AREA HIJAU (game area) untuk menjadi wall baru
+    float cushionHeight = 20.f * Config::GAME_SCALE;
+    
+    // ===== TOP CUSHIONS =====
+    // Top-left cushion (dari top-left pocket hingga hampir top-center)
+    sf::ConvexShape topLeftCushion(4);
+    float topLeftStart = Config::TABLE_X + 55.f * Config::GAME_SCALE;  // Ganti 60.f jadi 80.f
+    float topCenterX = Config::TABLE_X + Config::TABLE_WIDTH / 2.f;     // Posisi center pocket
+    float topLeftEnd = topCenterX - 30.f * Config::GAME_SCALE;          // Ganti 60.f jadi 80.f
+    float topY = Config::TABLE_Y;
+    topLeftCushion.setPoint(0, {topLeftStart - 20.f, topY});                       // Outer top-left (di tepi table, tipis)
+    topLeftCushion.setPoint(1, {topLeftEnd + 5.f, topY});                         // Outer top-right (di tepi table, tipis)
+    topLeftCushion.setPoint(2, {topLeftEnd, topY + cushionHeight});               // Inner bottom-right (lebar, masuk ke dalam)
+    topLeftCushion.setPoint(3, {topLeftStart, topY + cushionHeight});             // Inner bottom-left (lebar, masuk ke dalam)
+    topLeftCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(topLeftCushion);
+    
+    // Top-right cushion (dari hampir top-center hingga top-right pocket)
+    sf::ConvexShape topRightCushion(4);
+    float topRightStart = topCenterX + 30.f * Config::GAME_SCALE;       // Samakan dengan topLeftEnd (30.f)
+    float topRightEnd = Config::TABLE_X + Config::TABLE_WIDTH - 55.f * Config::GAME_SCALE;  // Samakan dengan topLeftStart (55.f)
+    topRightCushion.setPoint(0, {topRightStart - 5.f, topY});                     // Outer top-left (di tepi table, tipis)
+    topRightCushion.setPoint(1, {topRightEnd + 20.f, topY});                      // Outer top-right (di tepi table, tipis)
+    topRightCushion.setPoint(2, {topRightEnd, topY + cushionHeight});             // Inner bottom-right (lebar, masuk ke dalam)
+    topRightCushion.setPoint(3, {topRightStart, topY + cushionHeight});           // Inner bottom-left (lebar, masuk ke dalam)
+    topRightCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(topRightCushion);
+    
+    // ===== BOTTOM CUSHIONS =====
+    float botY = Config::TABLE_Y + Config::TABLE_HEIGHT;
+    
+    // Bottom-left cushion
+    sf::ConvexShape botLeftCushion(4);
+    botLeftCushion.setPoint(0, {topLeftStart, botY - cushionHeight});            // Inner top-left (lebar, masuk ke dalam)
+    botLeftCushion.setPoint(1, {topLeftEnd, botY - cushionHeight});              // Inner top-right (lebar, masuk ke dalam)
+    botLeftCushion.setPoint(2, {topLeftEnd + 5.f, botY});                        // Outer bottom-right (di tepi table, tipis)
+    botLeftCushion.setPoint(3, {topLeftStart - 20.f, botY});                     // Outer bottom-left (di tepi table, tipis) - Lancip
+    botLeftCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(botLeftCushion);
+    
+    // Bottom-right cushion
+    sf::ConvexShape botRightCushion(4);
+    botRightCushion.setPoint(0, {topRightStart, botY - cushionHeight});          // Inner top-left (lebar, masuk ke dalam)
+    botRightCushion.setPoint(1, {topRightEnd, botY - cushionHeight});            // Inner top-right (lebar, masuk ke dalam)
+    botRightCushion.setPoint(2, {topRightEnd + 20.f, botY});                     // Outer bottom-right (di tepi table, tipis) - Lancip
+    botRightCushion.setPoint(3, {topRightStart - 5.f, botY});                    // Outer bottom-left (di tepi table, tipis)
+    botRightCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(botRightCushion);
+    
+    // ===== LEFT CUSHION (TRAPESIUM PANJANG) =====
+    float leftX = Config::TABLE_X;
+    float topLeftY = Config::TABLE_Y + 25.f * Config::GAME_SCALE;       // Dekat corner top-left
+    float bottomLeftY = Config::TABLE_Y + Config::TABLE_HEIGHT - 25.f * Config::GAME_SCALE;  // Dekat corner bottom-left
+    
+    sf::ConvexShape leftCushion(4);
+    leftCushion.setPoint(0, {leftX, topLeftY});                          // Outer top-left (tipis, di tepi)
+    leftCushion.setPoint(1, {leftX, bottomLeftY});                       // Outer bottom-left (tipis, di tepi)
+    leftCushion.setPoint(2, {leftX + cushionHeight, bottomLeftY - 20.f}); // Inner bottom-right (lebar, masuk) - Lancip
+    leftCushion.setPoint(3, {leftX + cushionHeight, topLeftY + 20.f});    // Inner top-right (lebar, masuk) - Lancip
+    leftCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(leftCushion);
+    
+    // ===== RIGHT CUSHION (TRAPESIUM PANJANG) =====
+    float rightX = Config::TABLE_X + Config::TABLE_WIDTH;
+    
+    sf::ConvexShape rightCushion(4);
+    rightCushion.setPoint(0, {rightX, topLeftY});                           // Outer top-right (tipis, di tepi)
+    rightCushion.setPoint(1, {rightX, bottomLeftY});                        // Outer bottom-right (tipis, di tepi)
+    rightCushion.setPoint(2, {rightX - cushionHeight, bottomLeftY - 20.f}); // Inner bottom-left (lebar, masuk) - Lancip
+    rightCushion.setPoint(3, {rightX - cushionHeight, topLeftY + 20.f});    // Inner top-left (lebar, masuk) - Lancip
+    rightCushion.setFillColor(sf::Color(0, 200, 100));  // Hijau terang
+    cushions.push_back(rightCushion);
 }
 
 // ===== RENDER METHOD =====
 // Draws table body and all pockets to window
 void Table::render(sf::RenderWindow& window) {
-    window.draw(body);  // Draw green table surface
+    // Draw wood borders
+    for (auto& wood : woodBorders) {
+        window.draw(wood);
+    }
     
-    // Draw each pocket at its position
+    // Draw main table surface
+    window.draw(body);
+    
+    // Draw cushions
+    for (auto& cushion : cushions) {
+        window.draw(cushion);
+    }
+    
+    // Draw corner rounded edges
+    for (auto& corner : cornerRounds) {
+        window.draw(corner);
+    }
+    
+    // Draw pocket holes
     for (const auto& pos : pockets) {
         pocketShape.setPosition(pos);
         window.draw(pocketShape);
@@ -43,7 +183,7 @@ void Table::render(sf::RenderWindow& window) {
 }
 
 bool Table::checkWallCollision(Ball& ball) {
-    if (!ball.sprite) return false;
+    if (!ball.sprite || !ball.isActive) return false;  // Skip if ball not active
     
     sf::Vector2f pos = ball.sprite->getPosition();
     float radius = Config::BALL_RADIUS;
@@ -97,6 +237,69 @@ bool Table::checkPocketCollision(Ball& ball) {
     return false;
 }
 
+bool Table::checkCushionCollision(Ball& ball) {
+    if (!ball.sprite) return false;
+    
+    sf::Vector2f ballPos = ball.sprite->getPosition();
+    float radius = Config::BALL_RADIUS;
+    bool collision = false;
+    
+    // Check collision dengan setiap cushion trapesium
+    for (auto& cushion : cushions) {
+        // Dapatkan 4 titik dari cushion
+        sf::Vector2f p0 = cushion.getTransform().transformPoint(cushion.getPoint(0));
+        sf::Vector2f p1 = cushion.getTransform().transformPoint(cushion.getPoint(1));
+        sf::Vector2f p2 = cushion.getTransform().transformPoint(cushion.getPoint(2));
+        sf::Vector2f p3 = cushion.getTransform().transformPoint(cushion.getPoint(3));
+        
+        // Check collision dengan setiap edge dari cushion (4 garis)
+        std::vector<std::pair<sf::Vector2f, sf::Vector2f>> edges = {
+            {p0, p1}, {p1, p2}, {p2, p3}, {p3, p0}
+        };
+        
+        for (const auto& edge : edges) {
+            sf::Vector2f edgeStart = edge.first;
+            sf::Vector2f edgeEnd = edge.second;
+            
+            // Hitung titik terdekat di garis edge ke ball center
+            sf::Vector2f edgeVec = edgeEnd - edgeStart;
+            sf::Vector2f ballVec = ballPos - edgeStart;
+            float edgeLenSq = edgeVec.x * edgeVec.x + edgeVec.y * edgeVec.y;
+            
+            if (edgeLenSq > 0.001f) {
+                float t = (ballVec.x * edgeVec.x + ballVec.y * edgeVec.y) / edgeLenSq;
+                t = std::max(0.f, std::min(1.f, t));
+                
+                sf::Vector2f closestPoint = edgeStart + sf::Vector2f(edgeVec.x * t, edgeVec.y * t);
+                sf::Vector2f diff = ballPos - closestPoint;
+                float distSq = diff.x * diff.x + diff.y * diff.y;
+                
+                // Jika ball menyentuh edge
+                if (distSq < radius * radius && distSq > 0.001f) {
+                    float dist = std::sqrt(distSq);
+                    
+                    // Normal vector (arah bounce)
+                    sf::Vector2f normal = diff / dist;
+                    
+                    // Push ball out of collision
+                    float overlap = radius - dist;
+                    ball.sprite->setPosition(ballPos + normal * overlap);
+                    
+                    // Bounce: reflect velocity along normal
+                    float dotProduct = ball.velocity.x * normal.x + ball.velocity.y * normal.y;
+                    if (dotProduct < 0.f) {  // Ball moving towards cushion
+                        ball.velocity.x = (ball.velocity.x - 2.f * dotProduct * normal.x) * 0.9f;
+                        ball.velocity.y = (ball.velocity.y - 2.f * dotProduct * normal.y) * 0.9f;
+                        collision = true;
+                    }
+                }
+            }
+        }
+    }
+    
+    return collision;
+}
+
 void Table::checkBallCollisions(std::vector<Ball>& balls) {
     // ===== BALL-TO-BALL COLLISION DETECTION & PHYSICS =====
     // Cek tabrakan antar bola dan hitung elastic collision
@@ -104,7 +307,7 @@ void Table::checkBallCollisions(std::vector<Ball>& balls) {
     
     for (size_t i = 0; i < balls.size(); i++) {
         for (size_t j = i + 1; j < balls.size(); j++) {
-            if (!balls[i].sprite || !balls[j].sprite) continue;
+            if (!balls[i].sprite || !balls[j].sprite || !balls[i].isActive || !balls[j].isActive) continue;  // Skip if not active
             
             // ===== DETEKSI COLLISION =====
             sf::Vector2f pos1 = balls[i].sprite->getPosition();
